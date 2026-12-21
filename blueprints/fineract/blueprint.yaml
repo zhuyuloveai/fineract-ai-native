@@ -1,0 +1,319 @@
+version: 2
+topology: layered
+title: 零售信贷工作台 · 业务蓝图
+summary: 从客户建档到贷后服务，重点追踪部分放款后的批准总额调整。
+layers:
+- key: channel
+  title: 柜面与运营
+  placement: band
+  summary: 经办人员使用中文工作台查询、操作与核对业务。
+- key: core
+  title: 零售金融
+  placement: band
+  summary: 客户、贷款与存款的账户生命周期。
+- key: settlement
+  title: 核算与报表
+  placement: band
+  summary: 资金记账、对账与经营分析。
+- key: controls
+  title: 组织与权限
+  placement: pillar
+  summary: 通过机构、角色、权限与操作记录约束业务。
+domains:
+- key: workbench
+  title: 中文业务工作台
+  group: channel
+  summary: 承接柜面操作，展示可用动作、交易结果和可解释的拒绝原因。
+  repos:
+  - repo: https://github.com/zhuyuloveai/fineract-backoffice-ui
+    sourceType: git
+    paths:
+    - src/app/**
+    - src/assets/i18n/**
+  objects:
+  - 客户档案
+  - 贷款详情
+  - 交易明细
+  boundaries:
+    in:
+    - 表单采集和交互反馈
+    out:
+    - 金额合法性和授权由核心服务判定
+- key: customers
+  title: 客户管理
+  group: core
+  summary: 登记客户与客户组，核对贷款申请使用的身份和归属机构。
+  repos:
+  - paths:
+    - fineract-client/**
+    - fineract-provider/src/main/java/org/apache/fineract/portfolio/client/api/ClientsApiResource.java
+  objects:
+  - 个人客户
+  - 客户组
+  - 分支机构
+  contractsOut:
+  - name: 客户档案
+    ref: fineract-provider/src/main/java/org/apache/fineract/portfolio/client/api/ClientsApiResource.java
+    summary: 提供客户身份与状态。
+- key: lending
+  title: 信贷管理
+  group: core
+  summary: 从申请审批到放款、调额与还款，维护原贷款账户的金额和状态。
+  repos:
+  - paths:
+    - fineract-loan/**
+    - fineract-loan-origination/**
+    - fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/api/LoansApiResource.java
+    - fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/api/LoanTransactionsApiResource.java
+  objects:
+  - 贷款账户
+  - 批准总额
+  - 已放款总额
+  - 还款计划
+  guardrails:
+  - 不得通过界面可见性推断服务端授权。
+  - 调整批准总额时保留原贷款编号和既有放款事实。
+  boundaries:
+    in:
+    - 信贷规则、贷款状态与交易校验
+    out:
+    - 资金过账与报表查询分别由核算和报表领域维护
+  contractsOut:
+  - name: 贷款详情与命令
+    ref: fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/api/LoansApiResource.java
+    summary: 查询贷款并提交审批与调额。
+  - name: 贷款交易
+    ref: fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/api/LoanTransactionsApiResource.java
+    summary: 记录放款和还款。
+- key: savings
+  title: 存款管理
+  group: core
+  summary: 管理储蓄账户、存取款与余额变化。
+  repos:
+  - paths:
+    - fineract-savings/**
+    - fineract-provider/src/main/java/org/apache/fineract/portfolio/savings/api/SavingsAccountsApiResource.java
+  objects:
+  - 储蓄账户
+  - 存取款交易
+- key: accounting
+  title: 财务核算
+  group: settlement
+  summary: 维护会计科目和分录，核对交易与会计记录。
+  repos:
+  - paths:
+    - fineract-accounting/**
+    - fineract-provider/src/main/java/org/apache/fineract/accounting/journalentry/api/JournalEntriesApiResource.java
+  objects:
+  - 科目
+  - 分录
+  - 会计期间
+- key: reporting
+  title: 运营与报表
+  group: settlement
+  summary: 按机构和业务口径查询贷款、账户与经营数据。
+  repos:
+  - paths:
+    - fineract-report/**
+    - fineract-provider/src/main/java/org/apache/fineract/infrastructure/dataqueries/api/RunreportsApiResource.java
+  objects:
+  - 业务报表
+  - 查询参数
+- key: access
+  title: 组织与权限
+  group: controls
+  summary: 维护角色、机构与业务操作权限，支撑授权和审计。
+  repos:
+  - paths:
+    - fineract-security/**
+    - fineract-provider/src/main/java/org/apache/fineract/useradministration/api/RolesApiResource.java
+  objects:
+  - 用户
+  - 角色
+  - 权限
+  guardrails:
+  - 测试材料中只使用虚构客户，移除口令、鉴权头与令牌。
+- key: products
+  title: 贷款产品
+  group: core
+  summary: 定义可申请额度、利率与还款周期。
+  repos:
+  - paths:
+    - fineract-provider/src/main/java/org/apache/fineract/portfolio/loanproduct/api/LoanProductsApiResource.java
+  parent: lending
+- key: application
+  title: 贷款申请
+  group: core
+  summary: 关联客户与产品，登记申请金额。
+  repos:
+  - paths:
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/handler/LoanApplicationSubmittalCommandHandler.java
+  parent: lending
+- key: approval
+  title: 贷款审批
+  group: core
+  summary: 根据申请核定批准金额与审批日期。
+  repos:
+  - paths:
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/handler/LoanApplicationApprovalCommandHandler.java
+  parent: lending
+- key: disbursement
+  title: 贷款放款
+  group: core
+  summary: 记录实际放款金额和日期，区分全额和部分放款。
+  repos:
+  - paths:
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/handler/DisburseLoanCommandHandler.java
+  parent: lending
+- key: revision
+  title: 贷款调额
+  group: core
+  summary: 调整批准总额，核对已放金额、可用余额和变更历史。
+  repos:
+  - paths:
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/service/LoanApprovedAmountWritePlatformServiceImpl.java
+    - fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/serialization/LoanApprovedAmountValidatorImpl.java
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/handler/LoanApprovedAmountModificationCommandHandler.java
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/domain/LoanApprovedAmountHistory.java
+  parent: lending
+  objects:
+  - 原批准总额
+  - 新批准总额
+  - 已放款金额
+  - 变更历史
+  boundaries:
+    in:
+    - 判断当前贷款是否可调额，保存批准总额及历史
+    out:
+    - 调整剩余可放款额属于另一项操作
+  rules:
+  - 示例贷款已批 1,000 元，已放 400 元，目标批准总额为 900 元。
+  - 拒绝变更后重新查询原贷款，核对编号和金额均未变。
+  contractsOut:
+  - name: PUT /loans/{loanId}/approved-amount
+    ref: fineract-provider/src/main/java/org/apache/fineract/portfolio/loanaccount/api/LoansApiResource.java
+    summary: 提交新批准总额，按原贷款重新读取结果。
+  docs:
+  - kind: code
+    title: 批准总额调整集成测试
+    path: integration-tests/src/test/java/org/apache/fineract/integrationtests/LoanModifyApprovedAmountTest.java
+- key: repayment
+  title: 还款管理
+  group: core
+  summary: 核对还款计划、本金、利息与交易记录。
+  repos:
+  - paths:
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/handler/LoanRepaymentCommandHandler.java
+  parent: lending
+- key: overdue
+  title: 逾期管理
+  group: core
+  summary: 跟踪逾期分期及相关费用。
+  repos:
+  - paths:
+    - fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/domain/LoanOverdueInstallmentCharge.java
+  parent: lending
+relations:
+- kind: depends
+  label: 核对客户档案
+  from: workbench
+  to: customers
+- kind: depends
+  label: 办理贷款业务
+  from: workbench
+  to: lending
+- kind: depends
+  label: 查询储蓄账户
+  from: workbench
+  to: savings
+- kind: depends
+  label: 鉴别操作权限
+  from: workbench
+  to: access
+- kind: depends
+  label: 核对借款人
+  from: lending
+  to: customers
+- kind: emits
+  label: 提供贷款交易
+  from: lending
+  to: accounting
+- kind: emits
+  label: 提供存取款交易
+  from: savings
+  to: accounting
+- kind: depends
+  label: 汇总贷款状态
+  from: reporting
+  to: lending
+- kind: depends
+  label: 核对已放金额
+  from: revision
+  to: disbursement
+- kind: depends
+  label: 核对原批准总额
+  from: revision
+  to: approval
+- kind: depends
+  label: 校验调额权限
+  from: revision
+  to: access
+flows:
+- key: loan-lifecycle
+  title: 个人贷款全流程
+  steps:
+  - key: loan-lifecycle-1
+    title: 客户建档
+    domainKeys:
+    - customers
+  - key: loan-lifecycle-2
+    title: 产品与申请
+    domainKeys:
+    - products
+    - application
+  - key: loan-lifecycle-3
+    title: 授信审批
+    domainKeys:
+    - approval
+    - access
+  - key: loan-lifecycle-4
+    title: 放款记账
+    domainKeys:
+    - disbursement
+    - accounting
+  - key: loan-lifecycle-5
+    title: 还款与逾期跟踪
+    domainKeys:
+    - repayment
+    - overdue
+  - key: loan-lifecycle-6
+    title: 运营核对
+    domainKeys:
+    - reporting
+- key: change-limit
+  title: 部分放款后调整批准总额
+  steps:
+  - key: change-limit-1
+    title: 核对经办权限
+    domainKeys:
+    - workbench
+    - access
+  - key: change-limit-2
+    title: 确认批准总额和已放金额
+    domainKeys:
+    - approval
+    - disbursement
+  - key: change-limit-3
+    title: 填写新批准总额
+    domainKeys:
+    - workbench
+    - revision
+  - key: change-limit-4
+    title: 校验并记录结果
+    domainKeys:
+    - revision
+  - key: change-limit-5
+    title: 复核原贷款与还款计划
+    domainKeys:
+    - workbench
+    - repayment

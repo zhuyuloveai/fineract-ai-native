@@ -1,0 +1,3 @@
+interface:
+  display_name: "软件设计与后端实现"
+  short_description: "细化 Fineract 服务内部设计，定位业务规则、事务边界及配套代码与测试"

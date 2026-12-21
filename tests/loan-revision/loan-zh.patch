@@ -1,0 +1,180 @@
+--- a/src/app/core/interceptors/error.interceptor.ts
++++ b/src/app/core/interceptors/error.interceptor.ts
+@@ -119,6 +119,50 @@
+   if (typeof parameterName !== 'string') return false;
+   const name = parameterName.toLowerCase();
+   return SENSITIVE_PARAMETER_FRAGMENTS.some((fragment) => name.includes(fragment));
++}
++
++function validationMessage(error: HttpErrorResponse, i18n: I18nAdapter): string {
++  // Only localize an unambiguous approved-amount refusal. Preserve the complete
++  // validation stack for unrelated, mixed or unknown failures.
++  if (error.status === 403 && i18n.currentLang() === 'zh' && error.error.errors.length === 1) {
++    const detail = unwrapNestedError(error.error.errors[0]);
++    switch (detail['userMessageGlobalisationCode']) {
++      case "validation.msg.loan.approved.amount.amount.can't.be.greater.than.maximum.applied.loan.amount.calculation":
++        return i18n.translate('LOANS.APPROVED_OVER_LIMIT');
++      case 'validation.msg.loan.approved.amount.amount.less.than.disbursed.principal.and.capitalized.income':
++        return i18n.translate('LOANS.APPROVED_BELOW_LIMIT');
++      case 'validation.msg.loan.approved.amount.amount.must.be.different.from.current.approved.amount':
++        return i18n.translate('LOANS.APPROVED_UNCHANGED');
++      case 'validation.msg.loan.approved.amount.loan.status.not.valid.for.approved.amount.modification':
++        return i18n.translate('LOANS.APPROVED_STATUS_INVALID');
++    }
++  }
++  const stacked = error.error.errors
++    .map((rawErr: Record<string, unknown>) => {
++      const err = unwrapNestedError(rawErr);
++      const msg = err['developerMessage'] || err['defaultUserMessage'] || 'Validation error';
++      const param = err['parameterName'] ? `[${err['parameterName']}] ` : '';
++      const rawArgs = isSensitiveParameter(err['parameterName']) ? undefined : err['args'];
++      const argStrings = Array.isArray(rawArgs)
++        ? rawArgs
++            .map((a: unknown) =>
++              typeof a === 'object' && a !== null && 'value' in a
++                ? (a as { value: unknown }).value
++                : a,
++            )
++            .filter((v: unknown) => typeof v === 'string' || typeof v === 'number')
++            .map(String)
++            .filter((v: string) => !String(msg).includes(v))
++        : [];
++      const details = argStrings.length > 0 ? ` (${argStrings.join(', ')})` : '';
++      return `• ${param}${msg}${details}`;
++    })
++    .join('\n');
++
++  if (error.error?.defaultUserMessage || error.error?.developerMessage) {
++    return `${error.error.defaultUserMessage || error.error.developerMessage}\n\n${stacked}`;
++  }
++  return stacked;
+ }
+
+ /**
+@@ -153,32 +197,7 @@
+   }
+
+   if (error.error?.errors && Array.isArray(error.error.errors) && error.error.errors.length > 0) {
+-    const stacked = error.error.errors
+-      .map((rawErr: Record<string, unknown>) => {
+-        const err = unwrapNestedError(rawErr);
+-        const msg = err['developerMessage'] || err['defaultUserMessage'] || 'Validation error';
+-        const param = err['parameterName'] ? `[${err['parameterName']}] ` : '';
+-        const rawArgs = isSensitiveParameter(err['parameterName']) ? undefined : err['args'];
+-        const argStrings = Array.isArray(rawArgs)
+-          ? rawArgs
+-              .map((a: unknown) =>
+-                typeof a === 'object' && a !== null && 'value' in a
+-                  ? (a as { value: unknown }).value
+-                  : a,
+-              )
+-              .filter((v: unknown) => typeof v === 'string' || typeof v === 'number')
+-              .map(String)
+-              .filter((v: string) => !String(msg).includes(v))
+-          : [];
+-        const details = argStrings.length > 0 ? ` (${argStrings.join(', ')})` : '';
+-        return `• ${param}${msg}${details}`;
+-      })
+-      .join('\n');
+-
+-    if (error.error?.defaultUserMessage || error.error?.developerMessage) {
+-      return `${error.error.defaultUserMessage || error.error.developerMessage}\n\n${stacked}`;
+-    }
+-    return stacked;
++    return validationMessage(error, i18n);
+   }
+
+   if (error.error?.developerMessage) {
+--- a/src/app/core/interceptors/error.interceptor.test.ts
++++ b/src/app/core/interceptors/error.interceptor.test.ts
+@@ -22,6 +22,7 @@
+ import { provideHttpClient, withInterceptors, HttpClient, HttpHeaders } from '@angular/common/http';
+ import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+ import { Router } from '@angular/router';
++import { I18N } from '../adapters';
+ import { provideFakeAdapters } from '../../testing/adapters';
+ import { NotificationService } from '../services/notification.service';
+ import { AuthService } from '../services/auth.service';
+@@ -505,6 +506,56 @@
+       expect(message).not.toContain('Validation errors exist.');
+     });
+
++    it.each([
++      [
++        "validation.msg.loan.approved.amount.amount.can't.be.greater.than.maximum.applied.loan.amount.calculation",
++        'LOANS.APPROVED_OVER_LIMIT',
++      ],
++      [
++        'validation.msg.loan.approved.amount.amount.less.than.disbursed.principal.and.capitalized.income',
++        'LOANS.APPROVED_BELOW_LIMIT',
++      ],
++      [
++        'validation.msg.loan.approved.amount.amount.must.be.different.from.current.approved.amount',
++        'LOANS.APPROVED_UNCHANGED',
++      ],
++      [
++        'validation.msg.loan.approved.amount.loan.status.not.valid.for.approved.amount.modification',
++        'LOANS.APPROVED_STATUS_INVALID',
++      ],
++    ])('translates a single Chinese approval refusal %s', (code, key) => {
++      TestBed.inject(I18N).use('zh').subscribe();
++      httpClient.put(testUrl, {}, authorized).subscribe({ error: () => undefined });
++      const detail = { userMessageGlobalisationCode: code, developerMessage: 'technical details' };
++      httpTestingController
++        .expectOne(testUrl)
++        .flush(
++          { errors: [{ args: [{ value: detail }] }] },
++          { status: 403, statusText: 'Forbidden' },
++        );
++      expect(notificationsSpy.error).toHaveBeenCalledExactlyOnceWith(key);
++    });
++
++    it('keeps unknown and multiple reasons intact in Chinese', () => {
++      TestBed.inject(I18N).use('zh').subscribe();
++      httpClient.put(testUrl, {}, authorized).subscribe({ error: () => undefined });
++      httpTestingController.expectOne(testUrl).flush(
++        {
++          errors: [
++            {
++              userMessageGlobalisationCode:
++                'validation.msg.loan.approved.amount.amount.must.be.different.from.current.approved.amount',
++              developerMessage: 'same amount',
++            },
++            { userMessageGlobalisationCode: 'unknown', developerMessage: 'other reason' },
++          ],
++        },
++        { status: 403, statusText: 'Forbidden' },
++      );
++      expect(notificationsSpy.error).toHaveBeenCalledWith(expect.stringContaining('same amount'));
++      expect(notificationsSpy.error).toHaveBeenCalledWith(expect.stringContaining('other reason'));
++    });
++
+     it('should keep the permission message when the errors array is empty', () => {
+       // Deliberately conservative: anything that is not recognisably a domain-rule violation
+       // behaves exactly as it did before.
+--- a/src/assets/i18n/en.json
++++ b/src/assets/i18n/en.json
+@@ -826,6 +826,10 @@
+     "NEW_APPROVED_AMOUNT": "New Approved Amount",
+     "NEW_AVAILABLE_DISBURSEMENT_AMOUNT": "New Available Disbursement Amount",
+     "AVAILABLE_DISBURSEMENT_AMOUNT_HINT": "How much of the approved amount may still be drawn. Changing it also changes the approved amount to match.",
++    "APPROVED_OVER_LIMIT": "The approved amount exceeds the permitted limit. Check the application and product limits.",
++    "APPROVED_BELOW_LIMIT": "The approved amount is below the permitted minimum. Check disbursements, capitalized income and pending tranches.",
++    "APPROVED_UNCHANGED": "The approved amount is unchanged. No adjustment is needed.",
++    "APPROVED_STATUS_INVALID": "The current loan status does not allow revising the approved amount.",
+     "APPROVED_AMOUNT_REVISED": "Approved amount updated.",
+     "AVAILABLE_DISBURSEMENT_AMOUNT_REVISED": "Available disbursement amount updated.",
+     "CONFIRM_CHARGEBACK": "Charge back this repayment? A separate Chargeback transaction is recorded and the amount is added back to the loan balance.",
+--- a/src/assets/i18n/zh.json
++++ b/src/assets/i18n/zh.json
+@@ -826,6 +826,10 @@
+     "NEW_APPROVED_AMOUNT": "新批准总额",
+     "NEW_AVAILABLE_DISBURSEMENT_AMOUNT": "新的剩余可放款额",
+     "AVAILABLE_DISBURSEMENT_AMOUNT_HINT": "批准总额中仍可提取的部分。调整后，批准总额也会相应变化。",
++    "APPROVED_OVER_LIMIT": "批准总额超过该贷款允许的上限，请核对申请金额和产品限额。",
++    "APPROVED_BELOW_LIMIT": "批准总额低于允许的下限，请核对已放本金、资本化收入和待放分笔。",
++    "APPROVED_UNCHANGED": "新批准总额与当前金额相同，无需调整。",
++    "APPROVED_STATUS_INVALID": "当前贷款状态不允许调整批准总额，请先核对贷款状态。",
+     "APPROVED_AMOUNT_REVISED": "批准总额已更新。",
+     "AVAILABLE_DISBURSEMENT_AMOUNT_REVISED": "剩余可放款额已更新。",
+     "CONFIRM_CHARGEBACK": "确认办理还款退单？将单独记录退单交易，并将该金额加回贷款余额。",

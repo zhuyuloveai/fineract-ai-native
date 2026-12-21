@@ -1,0 +1,75 @@
+#!/opt/homebrew/bin/python3
+"""Start/stop only this local Fineract installation on macOS."""
+import os, pathlib, plistlib, re, socket, subprocess, sys, time, urllib.request
+project=pathlib.Path(__file__).resolve().parent
+root=project/'.local'
+for folder in ('run', 'logs'):
+    (root/folder).mkdir(parents=True,exist_ok=True)
+os.chdir(root)
+os.umask(0o077)
+domain='gui/'+str(os.getuid())
+group='local.fineract.experience.'
+pg='/opt/homebrew/opt/postgresql@17/bin/'
+ports={'db':55439, 'api':18443, 'web':8080}
+def pid(name):
+    r=subprocess.run(['launchctl','print',domain+'/'+group+name],capture_output=True,text=True)
+    match=re.search(r'^\s*pid = (\d+)',r.stdout,re.M)
+    return int(match[1]) if match else None
+def check(name):
+    if not pid(name):
+        return False
+    try:
+        if name=='db':
+            return subprocess.run([pg+'pg_isready','-h','127.0.0.1','-p','55439','-U','postgres','-q']).returncode==0
+        url={'api':'http://127.0.0.1:18443/fineract-provider/actuator/info','web':'http://127.0.0.1:8080/config.json'}[name]
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url,timeout=3) as r:
+            return r.status==200
+    except OSError:
+        return False
+def start(name,args):
+    label=group+name
+    path=root/'run'/(name+'.plist')
+    if not pid(name):
+        with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+            sock.bind(('127.0.0.1',ports[name]))
+        if subprocess.run(['launchctl','print',domain+'/'+label],capture_output=True).returncode==0:
+            subprocess.run(['launchctl','bootout',domain+'/'+label],check=True)
+        log=str(root/'logs'/(name+'.log'))
+        path.write_bytes(plistlib.dumps(dict(Label=label,ProgramArguments=args,WorkingDirectory=str(root),
+                            EnvironmentVariables={'HOME':str(pathlib.Path.home()),'LANG':'en_US.UTF-8','PATH':'/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin'},
+                            RunAtLoad=True,ExitTimeOut=55,StandardOutPath=log,StandardErrorPath=log)))
+        subprocess.run(['launchctl','bootstrap',domain,str(path)],check=True)
+    for i in range(240 if name=='api' else 25):
+        if check(name):
+            print(name,'ready',pid(name),flush=True)
+            return
+        if i>4 and not pid(name):break
+        time.sleep(1)
+    sys.exit(f'{name} not ready, see .local/logs/{name}.log')
+def stop():
+    for n in reversed(ports):
+        job=domain+'/'+group+n
+        if subprocess.run(['launchctl','print',job],capture_output=True).returncode!=0: continue
+        old=pid(n)
+        subprocess.run(['launchctl','bootout',job],check=True)
+        if old:
+            for _ in range(240):
+                try:os.kill(old,0)
+                except ProcessLookupError: break
+                time.sleep(.25)
+            else: sys.exit(n+' still running')
+        print(n,'stopped')
+def main(action):
+    if action=='stop':return stop()
+    if action=='status':
+        for n,p in ports.items(): print(n,p,pid(n),'ready' if check(n) else 'not ready')
+        return
+    if action not in ('start','db','web'):sys.exit('usage: ./local start | stop | status')
+    if action!='web':
+        start('db',[pg+'postgres','-D',str(root/'data/postgres')])
+        if action=='db':return
+        start('api',[str(project/'scripts/start-api.sh')])
+    start('web',['/usr/local/bin/node',str(project/'scripts/web.mjs')])
+    print('http://127.0.0.1:8080/')
+if __name__=='__main__':main(sys.argv[1] if len(sys.argv)==2 else 'help')

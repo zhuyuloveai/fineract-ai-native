@@ -1,0 +1,338 @@
+{
+  "id": "fineract-loan-revision",
+  "title": "贷款调额 · 部分放款后调整批准总额",
+  "category": "feature",
+  "nodes": [
+    {
+      "id": "analysis",
+      "title": "需求澄清",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "需求分析师（BA）"
+        ],
+        "participants": [
+          "业务代表（分行）"
+        ],
+        "confirmers": [
+          "业务代表（分行）"
+        ]
+      },
+      "guidance": [
+        "处理本节点时，先读取并使用项目技能「信贷规则澄清与验收设计」（项目根目录下的 .agents/skills/fineract-credit-rules/SKILL.md）。按原来单形成澄清结论，给验收条件编号，留给分行确认。",
+        "阅读任务描述及已附来单，直接引用原始诉求。向业务代表确认“降到 900 元”指新的批准总额还是剩余可放款额。",
+        "用演示样例核对口径。原批准总额 1,000 元，已放 400 元，目标批准总额 900 元。已放金额和原贷款编号应保持不变。",
+        "和业务代表确认经办权限、适用状态、调额被拒时柜员应看到的原因，以及如何核对金额未变。",
+        "在本节点成果中简述实际采用的技能与依据。文件不可用时注明缺口，不将未执行的检查记为通过。"
+      ],
+      "completion": [
+        "目标、范围、成功与拒绝的验收标准已明确，记录分行确认意见。",
+        "确认任务要求和后续流程，再交技术负责人评审。"
+      ],
+      "deliverables": [
+        {
+          "key": "analysis-result",
+          "name": "澄清结论与验收标准",
+          "required": true,
+          "kind": "material",
+          "description": "引用原来单，记录已确认的业务口径、权限、状态和可验证的预期结果。"
+        }
+      ],
+      "nodeType": "task-analysis",
+      "purpose": "依据任务管理中已有的分行来单，明确调整对象、业务边界和验收标准。",
+      "confirmation": [
+        "由业务代表确认金额口径与拒绝提示的验收要求。"
+      ]
+    },
+    {
+      "id": "review",
+      "title": "方案评审",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "技术负责人（TL）"
+        ],
+        "participants": [
+          "需求分析师（BA）",
+          "后端开发工程师",
+          "前端开发工程师",
+          "测试工程师（QA）"
+        ],
+        "confirmers": []
+      },
+      "guidance": [
+        "处理本节点时，先读取并使用项目技能「双仓接口契约与联调」（项目根目录下的 .agents/skills/fineract-api-contract/SKILL.md）。依据已确认的验收项比对两仓现状，明确三项并行交付的边界和汇合条件。",
+        "对照澄清结论，核对已有调额入口和后端接口。区分批准总额与剩余可放款额，确定后端校验和前端提示各自的责任。",
+        "标明后端与中文工作台的版本、需交接的响应样本及联调数据。测试人员依据验收标准独立设计用例。",
+        "在本节点成果中简述实际采用的技能与依据。文件不可用时注明缺口，不将未执行的检查记为通过。"
+      ],
+      "completion": [
+        "接口边界、改动范围、分工和联调前置条件均有结论。"
+      ],
+      "deliverables": [
+        {
+          "key": "review-result",
+          "name": "评审结论",
+          "required": true,
+          "kind": "material",
+          "description": "记录版本、接口约定、前后端分工、风险和测试范围。"
+        }
+      ],
+      "purpose": "明确前后端职责和测试范围，安排三项工作并行开展。"
+    },
+    {
+      "id": "api",
+      "title": "核心服务核对",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "后端开发工程师"
+        ],
+        "participants": [],
+        "confirmers": []
+      },
+      "guidance": [
+        "处理本节点时，先读取并使用项目技能「双仓接口契约与联调」（项目根目录下的 .agents/skills/fineract-api-contract/SKILL.md）。追踪命令校验、权限和调额历史，按验收项记录成功与拒绝样本。",
+        "如有代码改动，交付前先读取并使用项目技能「变更自检与合入评审」（项目根目录下的 .agents/skills/fineract-self-check/SKILL.md）。只审本次差异并记录验证缺口。",
+        "对照演示基线 Fineract 1.16.1，核对适用状态、权限和调额边界。使用独立的虚构贷款数据验证成功与拒绝路径。",
+        "记录请求、响应、错误码和操作前后金额，向前端提供脱敏拒绝样本。注明实际使用的版本，区分实测结果和预期。",
+        "在本节点成果中简述实际采用的技能与依据。文件不可用时注明缺口，不将未执行的检查记为通过。"
+      ],
+      "completion": [
+        "成功路径可核对批准总额与已放金额，拒绝路径可追溯原因并确认金额未变。"
+      ],
+      "deliverables": [
+        {
+          "key": "api-result",
+          "name": "接口样本",
+          "required": true,
+          "kind": "material",
+          "description": "提供脱敏的成功与拒绝响应、适用条件、版本和复现步骤。"
+        }
+      ],
+      "purpose": "核对核心服务调整批准总额的规则，提供前端和测试可复用的接口样本。"
+    },
+    {
+      "id": "ui",
+      "title": "工作台开发",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "前端开发工程师"
+        ],
+        "participants": [],
+        "confirmers": []
+      },
+      "guidance": [
+        "处理本节点时，先读取并使用项目技能「双仓接口契约与联调」（项目根目录下的 .agents/skills/fineract-api-contract/SKILL.md）。先核对命令、金额字段与刷新逻辑，收到拒绝样本后再核对中文提示。",
+        "有改动或返工时，交付前先读取并使用项目技能「变更自检与合入评审」（项目根目录下的 .agents/skills/fineract-self-check/SKILL.md）。核查本次变更、拒绝时的原值和提示是否重复。",
+        "复用贷款详情中的“调整批准总额”入口。核对原批准总额、新批准总额、确认动作及成功后的数据刷新。",
+        "拿到后端拒绝样本后核对柜员看到的中文提示。返工时关联原缺陷，提交修复版本和复现结果。",
+        "在本节点成果中简述实际采用的技能与依据。文件不可用时注明缺口，不将未执行的检查记为通过。"
+      ],
+      "completion": [
+        "成功后重新打开可见新总额，拒绝时能向客户解释原因，页面保留原业务数据。"
+      ],
+      "deliverables": [
+        {
+          "key": "ui-result",
+          "name": "工作台改动与版本",
+          "required": true,
+          "kind": "material",
+          "description": "附代码或版本引用、操作前后截图和验证范围。返工时标明与上版的差异。"
+        }
+      ],
+      "purpose": "完善中文工作台的调额结果和拒绝原因展示。"
+    },
+    {
+      "id": "cases",
+      "title": "测试设计",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "测试工程师（QA）"
+        ],
+        "participants": [],
+        "confirmers": []
+      },
+      "guidance": [
+        "处理本节点时，先读取并使用项目技能「信贷规则澄清与验收设计」（项目根目录下的 .agents/skills/fineract-credit-rules/SKILL.md）。沿用已确认的验收编号独立编写用例，列明证据要求，实测栏留空。此节点只设计，不执行交易。",
+        "按评审结论为各用例准备互不影响的虚构数据。覆盖合法调额、超出产品允许范围、贷款状态不适用和无权限操作。",
+        "逐项写明前置状态、操作和预期。核对贷款编号、批准总额、已放款总额与中文提示，联调时再记录实测。",
+        "在本节点成果中简述实际采用的技能与依据。文件不可用时注明缺口，不将未执行的检查记为通过。"
+      ],
+      "completion": [
+        "每条用例都有独立的前置数据、预期结果及核对方法。"
+      ],
+      "deliverables": [
+        {
+          "key": "cases-result",
+          "name": "验收用例",
+          "required": true,
+          "kind": "material",
+          "description": "记录场景、角色、前置数据、操作、预期和证据要求。"
+        }
+      ],
+      "purpose": "依据澄清结论独立设计成功、拒绝、状态和权限用例。"
+    },
+    {
+      "id": "verify",
+      "title": "联调与回归",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "测试工程师（QA）"
+        ],
+        "participants": [
+          "后端开发工程师",
+          "前端开发工程师"
+        ],
+        "confirmers": []
+      },
+      "guidance": [
+        "处理本节点时，先读取并使用项目技能「版本交付与环境核对」（项目根目录下的 .agents/skills/fineract-delivery/SKILL.md）。核对三份上游材料、SIT 实装版本与样本归属，不触发部署。",
+        "开展验证时，先读取并使用项目技能「业务回归与缺陷复验」（项目根目录下的 .agents/skills/fineract-regression/SKILL.md）。按验收编号记录实测和未测项，返工后复跑原失败路径与相邻成功路径。",
+        "核对接口样本、工作台版本和验收用例。验证原贷款批准总额从 1,000 元改为 900 元，已放 400 元不变。验证拒绝后金额不变，柜员能说明原因。",
+        "全部达标时将联调结论填为“通过”。确认页面问题时填“工作台返工”，记录版本、复现步骤、预期和实际差异。其他问题保持联调进行中，交技术负责人判断。",
+        "收到修复版本后复测原失败用例和成功路径，标明采用的版本、证据和仍未覆盖的范围。",
+        "在本节点成果中简述实际采用的技能与依据。文件不可用时注明缺口，不将未执行的检查记为通过。"
+      ],
+      "completion": [
+        "记录三份上游成果的版本和实测结果。提交回归证据或附复验范围的工作台缺陷，并给出联调结论。"
+      ],
+      "deliverables": [
+        {
+          "key": "verify-result",
+          "name": "联调与回归报告",
+          "required": true,
+          "kind": "material",
+          "description": "标明测试版本、结果、证据和联调结论。返工后补充复测记录。"
+        }
+      ],
+      "outputs": {
+        "verdict": {
+          "type": "string",
+          "required": true,
+          "description": "联调结论。达标填“通过”，确认页面缺陷填“工作台返工”。"
+        }
+      },
+      "purpose": "汇合三项并行成果，复核真实业务结果，决定是否交付分行验收。"
+    },
+    {
+      "id": "accept",
+      "title": "业务验收",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "业务代表（分行）"
+        ],
+        "participants": [
+          "需求分析师（BA）"
+        ],
+        "confirmers": []
+      },
+      "guidance": [
+        "处理本节点时，先读取并使用项目技能「版本交付与环境核对」（项目根目录下的 .agents/skills/fineract-delivery/SKILL.md）。对照 SIT 回归报告核对 UAT 实装版本，标出差异，不触发部署。",
+        "整理验收材料时，先读取并使用项目技能「业务回归与缺陷复验」（项目根目录下的 .agents/skills/fineract-regression/SKILL.md）。只采用业务验收部分，按来单和回归证据整理分行意见草案，验收决定由业务代表作出。",
+        "对照任务管理中的原始诉求与澄清结论，核对批准总额、已放金额和柜员可解释的拒绝原因。",
+        "记录验收意见、采用的版本和依据。未达标时写明差距并交技术负责人处理，达标后确认整项任务目标。",
+        "在本节点成果中简述实际采用的技能与依据。文件不可用时注明缺口，不将未执行的检查记为通过。"
+      ],
+      "completion": [
+        "业务代表给出有依据的验收决定。仅在目标达成后确认整项任务完成。"
+      ],
+      "deliverables": [
+        {
+          "key": "accept-result",
+          "name": "业务验收结论",
+          "required": true,
+          "kind": "material",
+          "description": "列出核对场景、版本、业务意见和仍需处理的事项。"
+        }
+      ],
+      "purpose": "由分行代表根据原来单和回归报告决定是否接受交付。"
+    }
+  ],
+  "edges": [
+    {
+      "id": "analysis-review",
+      "kind": "dependency",
+      "label": "交付澄清结论与验收标准",
+      "from": "analysis",
+      "to": "review"
+    },
+    {
+      "id": "review-api",
+      "kind": "dependency",
+      "label": "交付评审结论",
+      "from": "review",
+      "to": "api"
+    },
+    {
+      "id": "review-ui",
+      "kind": "dependency",
+      "label": "交付评审结论",
+      "from": "review",
+      "to": "ui"
+    },
+    {
+      "id": "review-cases",
+      "kind": "dependency",
+      "label": "交付评审结论",
+      "from": "review",
+      "to": "cases"
+    },
+    {
+      "id": "api-verify",
+      "kind": "dependency",
+      "label": "交付接口样本",
+      "from": "api",
+      "to": "verify"
+    },
+    {
+      "id": "ui-verify",
+      "kind": "dependency",
+      "label": "交付工作台改动与版本",
+      "from": "ui",
+      "to": "verify"
+    },
+    {
+      "id": "cases-verify",
+      "kind": "dependency",
+      "label": "交付验收用例",
+      "from": "cases",
+      "to": "verify"
+    },
+    {
+      "id": "verify-accept",
+      "kind": "conditional",
+      "label": "回归通过",
+      "from": "verify",
+      "to": "accept",
+      "condition": {
+        "nodeId": "verify",
+        "output": "verdict",
+        "equals": "通过"
+      }
+    },
+    {
+      "id": "verify-ui",
+      "kind": "rework",
+      "label": "中文提示需返工",
+      "condition": {
+        "nodeId": "verify",
+        "output": "verdict",
+        "equals": "工作台返工"
+      },
+      "from": "verify",
+      "to": "ui"
+    },
+    {
+      "id": "api-ui-sample",
+      "kind": "information",
+      "label": "提供脱敏拒绝样本",
+      "from": "api",
+      "to": "ui"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+interface:
+  display_name: "UAT 业务验收"
+  short_description: "核对交验版本、分行业务场景与验收依据，整理待业务代表确认的验收报告"

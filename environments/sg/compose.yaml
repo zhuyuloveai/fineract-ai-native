@@ -1,0 +1,32 @@
+name: fineract-teams
+x-instance: &instance
+  image: fineract-teams:1.16.1-zh
+  restart: unless-stopped
+  init: true
+  cpus: 2.0
+  mem_limit: 3g
+  pids_limit: 512
+  stop_grace_period: 70s
+  logging:
+    options: {max-size: "20m", max-file: "3"}
+services:
+  sit:
+    <<: *instance
+    container_name: fineract-sit
+    environment: {APP_PORT: "18081"}
+    ports: ["127.0.0.1:18081:18081"]
+    volumes: ["sit-data:/var/lib/postgresql/data"]
+    networks: [sit]
+  uat:
+    <<: *instance
+    container_name: fineract-uat
+    environment: {APP_PORT: "18082"}
+    ports: ["127.0.0.1:18082:18082"]
+    volumes: ["uat-data:/var/lib/postgresql/data"]
+    networks: [uat]
+volumes:
+  sit-data:
+  uat-data:
+networks:
+  sit: {}
+  uat: {}

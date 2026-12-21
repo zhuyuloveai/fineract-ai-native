@@ -1,0 +1,38 @@
+version: 2
+extends: workbench
+rules:
+- 中文提示应说明业务原因，保留后端给出的金额边界。
+subdomains:
+- key: loan-desk
+  title: 贷款工作台
+  summary: 查询贷款，调整批准总额，复核交易与还款计划。
+  repos:
+  - paths:
+    - src/app/features/loans/**
+    - e2e/loan-approved-amount-revision.spec.ts
+  docs:
+  - title: 批准总额弹窗
+    kind: code
+    path: src/app/features/loans/loan-approved-amount-dialog.component.ts
+- key: client-desk
+  title: 客户工作台
+  summary: 检索客户并核对名下账户。
+  repos:
+  - paths:
+    - src/app/features/clients/**
+- key: localization
+  title: 中文界面
+  summary: 维护简体中文文案、状态与交易类型。
+  repos:
+  - paths:
+    - src/assets/i18n/zh.json
+    - src/app/core/services/language.service.ts
+relations:
+- kind: adapts
+  label: 提交调额并复查结果
+  from: loan-desk
+  to: revision
+- kind: adapts
+  label: 获取客户档案
+  from: client-desk
+  to: customers

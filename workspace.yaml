@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "directory": "fineract",
+      "origin": "https://github.com/zhuyuloveai/fineract.git",
+      "upstream": "https://github.com/apache/fineract.git",
+      "ref": "1.16.1",
+      "commit": "c643dab306fe29798951591ce825fd5e5272923e"
+    },
+    {
+      "directory": "fineract-backoffice-ui",
+      "origin": "https://github.com/zhuyuloveai/fineract-backoffice-ui.git",
+      "upstream": "https://github.com/apache/fineract-backoffice-ui.git",
+      "ref": "main",
+      "commit": "e64753b7253627747b9a08b354de6e574dbf3438"
+    }
+  ]
+}

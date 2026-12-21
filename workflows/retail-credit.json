@@ -1,0 +1,387 @@
+{
+  "id": "fineract-feature-delivery",
+  "title": "零售信贷需求交付",
+  "category": "feature",
+  "nodes": [
+    {
+      "id": "analysis",
+      "title": "需求澄清",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "需求分析师（BA）"
+        ],
+        "participants": [
+          "业务代表（分行）"
+        ],
+        "confirmers": [
+          "业务代表（分行）"
+        ]
+      },
+      "guidance": [
+        "开始时，读取并使用项目技能「信贷规则澄清与验收设计」（项目根目录下的 .agents/skills/fineract-credit-rules/SKILL.md）。梳理来单、现状与期望。采用 PRD 模板，已有 PRD 时沿用编号并标出变化。",
+        "逐项写清角色、业务流程、规则来源、范围、边界和异常处理。非功能要求给出适用条件、目标与验证方法，未定事项列为待确认。",
+        "为每个验收项分配稳定编号，列明前提、操作、可观察的结果和不变项。请业务代表确认范围及关键口径，保留实际反馈，未确认的文档标为草案。",
+        "按技能内的模板整理交付件，沿用 PRD 验收编号，标明材料版本、实际采用的技能、证据和未验证项。"
+      ],
+      "completion": [
+        "PRD 各章节已有明确内容，条件不适用时注明依据。范围内的功能均能追溯到可独立判定的验收项。",
+        "影响设计的分歧已有结论，业务代表确认的 PRD 版本、意见和依据均可追溯。"
+      ],
+      "deliverables": [
+        {
+          "key": "analysis-result",
+          "name": "PRD（产品需求文档）",
+          "required": true,
+          "kind": "material",
+          "description": "需求背景、需求目标、需求范围、用户角色、业务流程、功能需求、业务规则、异常场景、非功能需求、验收标准、需求确认。"
+        }
+      ],
+      "nodeType": "task-analysis",
+      "purpose": "将任务管理中的原始需求整理成经业务代表确认、可以逐项验收的 PRD。",
+      "confirmation": [
+        "业务代表确认本版 PRD 的业务范围、关键规则与验收标准，记录实际确认人及依据。"
+      ]
+    },
+    {
+      "id": "review",
+      "title": "系统设计",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "技术负责人（TL）"
+        ],
+        "participants": [
+          "需求分析师（BA）",
+          "后端开发工程师",
+          "前端开发工程师",
+          "测试工程师（QA）"
+        ],
+        "confirmers": []
+      },
+      "guidance": [
+        "开始时，读取并使用项目技能「系统设计与接口评审」（项目根目录下的 .agents/skills/fineract-system-design/SKILL.md）。核对业务蓝图与现有架构，将每个 PRD 验收项映射到业务流程、责任组件和验证方法。",
+        "设计接口时，读取并使用项目技能「双仓接口契约与联调」（项目根目录下的 .agents/skills/fineract-api-contract/SKILL.md）。写明请求、响应、字段约束、权限、异常和最终数据归属，区分拟定样例与已验证行为。按需说明兼容性、迁移及回退。",
+        "组织需求、前端、后端和测试评审。记录方案取舍、分歧处理及评审依据。将 PRD 版本、验收编号、接口样例、复用范围及联调条件同时交给三个开发节点。",
+        "按技能内的模板整理交付件，沿用 PRD 验收编号，标明材料版本、实际采用的技能、证据和未验证项。"
+      ],
+      "completion": [
+        "系统设计覆盖 PRD 验收项与相关非功能约束，接口、数据归属、失败行为和分工清楚。",
+        "关键决策和接口已评审，影响并行开发的问题已解决，三个节点能取得同一版设计与验收依据。"
+      ],
+      "deliverables": [
+        {
+          "key": "review-result",
+          "name": "系统设计文档",
+          "kind": "material",
+          "required": true,
+          "description": "PRD 基线、业务流程与系统边界、组件和数据流、接口契约及样例、权限与异常、非功能设计、版本兼容、并行分工与评审记录。"
+        }
+      ],
+      "purpose": "依据已确认的 PRD 定义系统边界、跨端行为与接口，让前后端和测试按同一版本并行开发。"
+    },
+    {
+      "id": "api",
+      "title": "后端开发",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "后端开发工程师"
+        ],
+        "participants": [],
+        "confirmers": []
+      },
+      "guidance": [
+        "开始时，读取并使用项目技能「软件设计与后端实现」（项目根目录下的 .agents/skills/fineract-software-design/SKILL.md）。按系统设计定位入口、模块、业务规则与数据访问。注明适用的校验、事务、重复请求、异常恢复与迁移策略。",
+        "实现或复用后端功能，配套单元或组件测试。核对权限与数据结果，向前端及测试同步脱敏样本和契约变化。",
+        "设计与代码分别交付。提供可访问的仓库、固定提交和文件路径或对应源码包。复用也需定位现有实现并说明覆盖依据，单独的交接清单不能证明代码已交付。",
+        "交付变更前，读取并使用项目技能「变更自检与合入评审」（项目根目录下的 .agents/skills/fineract-self-check/SKILL.md）。按差异核对设计、实现与测试，记录真实执行命令和结果，返工时关联原缺陷与复测证据。",
+        "按技能内的模板整理交付件，沿用 PRD 验收编号，标明材料版本、实际采用的技能、证据和未验证项。"
+      ],
+      "completion": [
+        "软件设计与系统契约一致，逐项列明规则、边界、异常和对应代码位置。",
+        "源码与配套测试可取得，相关构建、静态检查及自测有可复核结果，联调版本、依赖和接口证据明确。"
+      ],
+      "deliverables": [
+        {
+          "key": "api-design",
+          "name": "软件设计文档",
+          "kind": "material",
+          "required": true,
+          "description": "模块调用关系、业务规则和边界、数据模型、读写与异常处理、权限、适用的事务与兼容策略、自测点。"
+        },
+        {
+          "key": "api-code",
+          "name": "后端代码",
+          "kind": "material",
+          "required": true,
+          "description": "后端实现和相关测试源码、固定版本、构建及自测方法和结果、联调配置、接口样本与适用的迁移步骤。"
+        }
+      ],
+      "purpose": "把系统契约细化为服务内部设计，交付可验证的业务实现。"
+    },
+    {
+      "id": "ui",
+      "title": "前端开发",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "前端开发工程师"
+        ],
+        "participants": [],
+        "confirmers": []
+      },
+      "guidance": [
+        "开始时，读取并使用项目技能「UX 设计与前端实现」（项目根目录下的 .agents/skills/fineract-ux-design/SKILL.md）。按角色和验收项组织操作路径、原型或标注。明确输入约束、权限、等待、空数据、异常恢复和最终反馈。",
+        "对照系统接口实现或复用页面、交互、中文词条及组件测试。说明语言和数据来源，保留关键状态的截图、录屏或测试断言。",
+        "设计与代码分别交付。提供可访问的仓库、固定提交和文件路径或对应源码包。复用也需定位现有实现并说明覆盖依据，单独的交接清单不能证明代码已交付。",
+        "交付变更前，读取并使用项目技能「变更自检与合入评审」（项目根目录下的 .agents/skills/fineract-self-check/SKILL.md）。按差异核对设计、实现与测试，记录真实执行命令和结果，返工时关联原缺陷与复测证据。",
+        "按技能内的模板整理交付件，沿用 PRD 验收编号，标明材料版本、实际采用的技能、证据和未验证项。"
+      ],
+      "completion": [
+        "UX 设计覆盖主要操作、失败反馈和恢复路径，关键交互均能追溯到验收项。",
+        "前端代码与 UX 设计、接口约定一致，相关构建、静态检查、组件测试和实际交互证据可复核，已区分模拟与实测。"
+      ],
+      "deliverables": [
+        {
+          "key": "ui-design",
+          "name": "UX 设计",
+          "kind": "material",
+          "required": true,
+          "description": "角色与操作流程、关键页面原型或标注、字段与交互规则、状态反馈、中文文案、异常恢复及可访问性。"
+        },
+        {
+          "key": "ui-code",
+          "name": "前端代码",
+          "kind": "material",
+          "required": true,
+          "description": "界面、交互、接口接入、词条及测试源码，附交付版本、构建与自测结果、关键状态证据和服务端依赖。"
+        }
+      ],
+      "purpose": "将业务场景和系统接口转化为可操作、可验证的 UX 设计及前端实现。"
+    },
+    {
+      "id": "cases",
+      "title": "测试开发",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "测试工程师（QA）"
+        ],
+        "participants": [],
+        "confirmers": []
+      },
+      "guidance": [
+        "开始时，读取并使用项目技能「测试设计与自动化开发」（项目根目录下的 .agents/skills/fineract-test-development/SKILL.md）。从 PRD 验收项全集反查用例覆盖，区分接口、界面与人工验证。按风险覆盖正常、异常、边界、权限、状态、重复操作与回归。",
+        "按系统约定实现自动化用例和独立断言，准备可隔离的虚构数据及清理步骤。并行开发时可以用模拟接口试跑，真实环境结果留到联调阶段。",
+        "设计与代码分别交付。提供可访问的仓库、固定提交和文件路径或对应源码包。复用也需定位现有实现并说明覆盖依据，单独的交接清单不能证明代码已交付。",
+        "交付变更前，读取并使用项目技能「变更自检与合入评审」（项目根目录下的 .agents/skills/fineract-self-check/SKILL.md）。按差异核对设计、实现与测试，记录真实执行命令和结果，返工时关联原缺陷与复测证据。",
+        "按技能内的模板整理交付件，沿用 PRD 验收编号，标明材料版本、实际采用的技能、证据和未验证项。"
+      ],
+      "completion": [
+        "每个验收项都有用例、前提、预期和判定依据。人工项写明原因及取证方法。",
+        "用例源码有独立断言和可执行入口，自动化范围及实际试跑记录可复核，区分模拟、实测、失败和跳过。"
+      ],
+      "deliverables": [
+        {
+          "key": "cases-design",
+          "name": "测试设计文档",
+          "kind": "material",
+          "required": true,
+          "description": "验收编号与用例对应表、风险范围、数据和操作、预期及断言依据、回归策略、自动化与人工划分。"
+        },
+        {
+          "key": "cases-code",
+          "name": "测试用例代码",
+          "kind": "material",
+          "required": true,
+          "description": "接口或端到端测试源码、数据准备与清理、断言、版本和执行命令、试跑范围、结果与未覆盖项。"
+        }
+      ],
+      "purpose": "从业务预期独立设计测试，并交付可重复运行的自动化用例代码。"
+    },
+    {
+      "id": "verify",
+      "title": "联调与回归",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "测试工程师（QA）"
+        ],
+        "participants": [
+          "后端开发工程师",
+          "前端开发工程师"
+        ],
+        "confirmers": []
+      },
+      "guidance": [
+        "开始时，读取并使用项目技能「版本交付与环境核对」（项目根目录下的 .agents/skills/fineract-delivery/SKILL.md）。对照软件设计文档与后端代码、UX 设计与前端代码、测试设计文档与测试用例代码。核对实际部署版本、用例版本和数据前提，不自行部署。",
+        "开展回归时，读取并使用项目技能「业务回归与缺陷复验」（项目根目录下的 .agents/skills/fineract-regression/SKILL.md）。按 PRD 验收项执行用例和人工验证，分列通过、失败、受阻、未执行。保留修复前后版本、原缺陷与相邻回归证据。模拟试跑单列。",
+        "必验项和必要回归均达标填“通过”。服务实现问题填“后端返工”，界面或交互缺陷填“前端返工”，测试设计或脚本问题填“测试返工”。提交失败版本、复现步骤、证据与复验范围。",
+        "多方问题由技术负责人明确修复顺序，每轮按实际责任节点返工。环境受阻、规则有争议或尚未定位时列明阻塞原因，暂不作通过或返工结论。",
+        "按技能内的模板整理交付件，沿用 PRD 验收编号，标明材料版本、实际采用的技能、证据和未验证项。"
+      ],
+      "completion": [
+        "已核对六件材料与执行版本，测试报告中计划用例与结果数量对应，能追溯到 PRD 验收项。",
+        "通过时必验项均达标且无阻断问题。返工时明确责任节点、复现证据、修复要求和复验范围。"
+      ],
+      "deliverables": [
+        {
+          "key": "verify-result",
+          "name": "测试报告",
+          "kind": "material",
+          "required": true,
+          "description": "转测范围、前后端实装与测试版本、逐项实测证据、结果统计、缺陷及复验记录、风险、联调结论和交验建议。"
+        }
+      ],
+      "outputs": {
+        "verdict": {
+          "type": "string",
+          "required": true,
+          "description": "联调结论选择“通过”“后端返工”“前端返工”或“测试返工”。"
+        }
+      },
+      "purpose": "汇合三组共六件交付物，在 SIT 逐项验证业务目标、执行回归并判定缺陷归属。"
+    },
+    {
+      "id": "accept",
+      "title": "业务验收",
+      "join": "all",
+      "roles": {
+        "responsible": [
+          "业务代表（分行）"
+        ],
+        "participants": [
+          "需求分析师（BA）"
+        ],
+        "confirmers": []
+      },
+      "guidance": [
+        "开始时，读取并使用项目技能「UAT 业务验收」（项目根目录下的 .agents/skills/fineract-uat/SKILL.md）。读取原始来单、业务确认的 PRD 和测试报告，按业务岗位与验收项编排场景。",
+        "核对交验条件时，读取并使用项目技能「版本交付与环境核对」（项目根目录下的 .agents/skills/fineract-delivery/SKILL.md）。核实 UAT 与 SIT 的实装版本、配置、业务日期、角色与数据差异，列出补验范围。",
+        "逐项记录实际操作者、业务结果及意见。未达标交技术负责人协调处理，保留待验收状态。没有确认依据时报告标为草案，不代签。",
+        "按技能内的模板整理交付件，沿用 PRD 验收编号，标明材料版本、实际采用的技能、证据和未验证项。"
+      ],
+      "completion": [
+        "验收版本、实际角色、必验场景、证据和版本差异处理可追溯，遗留问题及影响已记录。",
+        "业务代表明确确认本版验收通过，整项目标达成，实际确认人、日期及依据已记录。"
+      ],
+      "deliverables": [
+        {
+          "key": "accept-result",
+          "name": "UAT 验收报告",
+          "required": true,
+          "kind": "material",
+          "description": "PRD 及测试报告基线、UAT 版本与差异、分行业务场景、实际操作和结果、遗留事项、业务意见与验收决定。"
+        }
+      ],
+      "purpose": "由分行业务代表依据 PRD 和实测证据确认需求是否达到业务目标。"
+    }
+  ],
+  "edges": [
+    {
+      "id": "analysis-review",
+      "kind": "dependency",
+      "label": "PRD（产品需求文档）",
+      "from": "analysis",
+      "to": "review"
+    },
+    {
+      "id": "review-api",
+      "kind": "dependency",
+      "label": "系统设计文档",
+      "from": "review",
+      "to": "api"
+    },
+    {
+      "id": "review-ui",
+      "kind": "dependency",
+      "label": "系统设计文档",
+      "from": "review",
+      "to": "ui"
+    },
+    {
+      "id": "review-cases",
+      "kind": "dependency",
+      "label": "系统设计文档",
+      "from": "review",
+      "to": "cases"
+    },
+    {
+      "id": "api-verify",
+      "kind": "dependency",
+      "label": "软件设计文档与后端代码",
+      "from": "api",
+      "to": "verify"
+    },
+    {
+      "id": "ui-verify",
+      "kind": "dependency",
+      "label": "UX 设计与前端代码",
+      "from": "ui",
+      "to": "verify"
+    },
+    {
+      "id": "cases-verify",
+      "kind": "dependency",
+      "label": "测试设计文档与测试用例代码",
+      "from": "cases",
+      "to": "verify"
+    },
+    {
+      "id": "verify-accept",
+      "kind": "conditional",
+      "label": "回归通过",
+      "from": "verify",
+      "to": "accept",
+      "condition": {
+        "nodeId": "verify",
+        "output": "verdict",
+        "equals": "通过"
+      }
+    },
+    {
+      "id": "verify-api",
+      "kind": "rework",
+      "label": "后端返工",
+      "condition": {
+        "nodeId": "verify",
+        "output": "verdict",
+        "equals": "后端返工"
+      },
+      "from": "verify",
+      "to": "api"
+    },
+    {
+      "id": "verify-ui",
+      "kind": "rework",
+      "label": "前端返工",
+      "condition": {
+        "nodeId": "verify",
+        "output": "verdict",
+        "equals": "前端返工"
+      },
+      "from": "verify",
+      "to": "ui"
+    },
+    {
+      "id": "verify-cases",
+      "kind": "rework",
+      "label": "测试返工",
+      "condition": {
+        "nodeId": "verify",
+        "output": "verdict",
+        "equals": "测试返工"
+      },
+      "from": "verify",
+      "to": "cases"
+    },
+    {
+      "id": "api-ui-sample",
+      "kind": "information",
+      "label": "同步接口约定与变更",
+      "from": "api",
+      "to": "ui"
+    }
+  ]
+}

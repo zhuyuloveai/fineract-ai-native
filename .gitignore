@@ -1,0 +1,16 @@
+/fineract
+/fineract-backoffice-ui
+/.local/
+/environments/sg/build/web/
+/environments/sg/build/fineract.jar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.pid
+*.sock
+*.password
+__pycache__/
+.DS_Store
